@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { createAkazaCompassEngine } from "../effects/akazaCompass";
 
 function createSprite(size, drawFn) {
   const off = document.createElement("canvas");
@@ -329,6 +330,23 @@ export default function FireCanvas({ atmosphere }) {
     const createSecondaryOrb = (initial = false) => {
       const mode = atmosphereRef.current?.mode;
 
+      if (mode === "compass-needle") {
+        return {
+          x: width * (0.14 + Math.random() * (isMobile ? 0.72 : 0.56)),
+          y: initial
+            ? height * (0.18 + Math.random() * 0.72)
+            : height * (0.72 + Math.random() * 0.16),
+          vx: (Math.random() - 0.5) * 0.75,
+          vy: -(1.25 + Math.random() * 2.1),
+          gravity: -0.004,
+          size: 3.8 + Math.random() * 6.8,
+          alpha: 0.35 + Math.random() * 0.58,
+          phase: Math.random() * Math.PI * 2,
+          life: initial ? Math.random() * 80 : 0,
+          maxLife: 76 + Math.random() * 72,
+        };
+      }
+
       if (mode === "blood-pink") {
         return {
           x: width * (0.14 + Math.random() * 0.72),
@@ -486,6 +504,8 @@ export default function FireCanvas({ atmosphere }) {
     const steamPuffs = [];
     const flameSmokes = [];
     const waterDroplets = [];
+
+    const akazaCompass = createAkazaCompassEngine(isMobile);
 
     // مکث اولیه ~۲ ثانیه برای شروع موج تانجیرو تا روی تایمر LCP لایت‌هاوس اثر نذاره
     let hinokamiCooldown = 125;
@@ -1048,6 +1068,11 @@ export default function FireCanvas({ atmosphere }) {
         return;
       }
 
+      if (mode === "compass-needle") {
+        akazaCompass.spawnAirType(cx, cy, 1.05, pushBurstParticle, true);
+        return;
+      }
+
       for (let i = 0; i < count; i++) {
         const isSecondary = i % 3 === 0;
         const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.6;
@@ -1111,6 +1136,8 @@ export default function FireCanvas({ atmosphere }) {
         for (let i = 0; i < (isMobile ? 3 : 5); i++) {
           spawnCalmDrop();
         }
+      } else if (mode === "compass-needle") {
+        akazaCompass.onEnter(width, height, pushBurstParticle);
       } else {
         spawnBurst(width * 0.42, height * 0.55, isMobile ? 12 : 20);
         if (mode === "thunder") {
@@ -1185,6 +1212,7 @@ export default function FireCanvas({ atmosphere }) {
       const isBeast = atm.mode === "beast-slash";
       const isDeadCalm = atm.mode === "dead-calm";
       const isPurgatory = atm.mode === "flame-purgatory";
+      const isCompass = atm.mode === "compass-needle";
 
       // ۱. لایه مِه و بخار عنصری در پس‌زمینه
       ctx.globalCompositeOperation = "screen";
@@ -1334,6 +1362,17 @@ export default function FireCanvas({ atmosphere }) {
         );
       }
 
+      // ۴.۲. لایه اختصاصی آکازا: قطب‌نمای برف‌دانه‌ای + موج‌های ضربه‌ای Air Type
+      akazaCompass.updateAndRender(ctx, {
+        width,
+        height,
+        dt,
+        isCompassMode: isCompass,
+        prefersReduced,
+        windCurrentX,
+        pushBurstParticle,
+      });
+
       // ۴.۵. لایه اختصاصی تانجیرو: موج واقعی اوکیوئه + شعله‌ی دوددار هینوکامی کاگورا
       if (isFireWater && !prefersReduced) {
         hinokamiCooldown -= dt;
@@ -1358,7 +1397,8 @@ export default function FireCanvas({ atmosphere }) {
           continue;
         }
 
-        ctx.globalAlpha = sm.alpha * Math.sin(ratio * Math.PI) * (1 - ratio * 0.2);
+        ctx.globalAlpha =
+          sm.alpha * Math.sin(ratio * Math.PI) * (1 - ratio * 0.2);
         ctx.drawImage(
           hinokamiSmokeSprite,
           sm.x - sm.size / 2,
@@ -1456,7 +1496,9 @@ export default function FireCanvas({ atmosphere }) {
           pushBurstParticle({
             x: pNow.x + (Math.random() - 0.5) * 10,
             y: pNow.y + (Math.random() - 0.5) * 10,
-            vx: (tx / tLen) * (2.0 + Math.random() * 2.2) + (Math.random() - 0.5) * 1.4,
+            vx:
+              (tx / tLen) * (2.0 + Math.random() * 2.2) +
+              (Math.random() - 0.5) * 1.4,
             vy: (ty / tLen) * (2.0 + Math.random() * 2.2) - 0.9,
             isSecondary: false,
             life: 0,

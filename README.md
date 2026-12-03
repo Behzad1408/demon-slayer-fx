@@ -1,16 +1,57 @@
-# React + Vite
+# demon-slayer-fx
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+An interactive character archive inspired by *Demon Slayer (Kimetsu no Yaiba)*, built with React, Vite, Tailwind CSS, GSAP, and custom HTML5 Canvas 2D particle engines.
 
-Currently, two official plugins are available:
+**Live Demo:** [behzad1408.github.io/demon-slayer-fx](https://behzad1408.github.io/demon-slayer-fx/)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Overview
 
-## React Compiler
+Instead of relying on heavy video backgrounds or WebGL shaders, each character in the archive runs on a dedicated 2D Canvas effect tailored to their fighting style. Characters are organized into two acts—**Act I (Demon Slayer Corps)** and **Act II (Demons)**—connected by a full-screen transition sequence and a Z-axis depth corridor.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Characters & Canvas Engines
 
-## Expanding the ESLint configuration
+**Act I · Demon Slayer Corps**
+- **Tanjiro Kamado** — Ukiyo-e style painted water waves that ignite into smoked Hinokami Kagura flames with steam puffs and gravity-driven water droplets.
+- **Nezuko Kamado** — Floating crimson blood drops that detonate into Bakketsu shock rings and rising flares.
+- **Zenitsu Agatsuma** — Procedural multi-branch lightning bolts with subtle screen flashes.
+- **Inosuke Hashibira** — Quadratic wind-slash arcs with dual-fang cross strikes on interaction.
+- **Giyu Tomioka** — Falling water drops triggering concentric perspective ripples (*Dead Calm*).
+- **Kyojuro Rengoku** — Rising flame ribbons and expanding heat waves (*Ninth Form: Purgatory*).
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+**Act II · Demons**
+- **Akaza** — Rotating 12-pointed snowflake Compass Needle array in floor perspective, vertical aura pillars, and *Air Type* shockwaves.
+
+## Key Features
+
+- **Direct Act Switching:** Jump between Act I and Act II from the header switcher at any time, preserving the last viewed character in each act.
+- **Interactive Artifact Hotspots:** Inspect character weapons and lore directly on the stage, with a subtle camera zoom and HUD takeover panel.
+- **Performance-First Canvas:** Uses offscreen sprite pre-rendering, capped particle pools, DPR clamping, visibility-state pausing, and zero `shadowBlur` calls to maintain 60fps.
+- **Responsive & Accessible:** Supports mouse parallax, keyboard navigation (`Arrow` keys and `Esc`), touch swipe on mobile, and `prefers-reduced-motion`.
+
+## Tech Stack
+
+- React 19 & Vite
+- Tailwind CSS
+- GSAP
+- HTML5 Canvas 2D
+- GitHub Actions (automated build and deployment to GitHub Pages)
+
+## Running Locally
+
+```bash
+git clone https://github.com/Behzad1408/demon-slayer-fx.git
+cd demon-slayer-fx
+npm install
+npm run dev
+```
+
+To create a production build:
+
+```bash
+npm run build
+npm run preview
+```
+
+## Disclaimer
+
+This is a non-commercial fan project built for front-end and animation experimentation. All character names and references belong to Koyoharu Gotouge / Shueisha / ufotable.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { charactersData } from "./data/characters";
 import FireCanvas from "./components/FireCanvas";
@@ -26,14 +26,37 @@ export default function App() {
   const scrollLockRef = useRef(false);
   const touchStartYRef = useRef(null);
 
+  const { act1FirstIndex, act2FirstIndex, hasAct2 } = useMemo(() => {
+    const firstAct1 = charactersData.findIndex((c) => (c.act ?? 1) === 1);
+    const firstAct2 = charactersData.findIndex((c) => (c.act ?? 1) === 2);
+    return {
+      act1FirstIndex: firstAct1 >= 0 ? firstAct1 : 0,
+      act2FirstIndex: firstAct2,
+      hasAct2: firstAct2 !== -1,
+    };
+  }, []);
+
+  // حافظه‌ی آخرین کاراکتر مشاهده‌شده در هر پرده برای بازگشت روان بین پرده‌ها
+  const lastIndexByActRef = useRef({
+    1: act1FirstIndex,
+    2: act2FirstIndex,
+  });
+
   const currentCharacter = charactersData[activeIndex];
   const currentAct = currentCharacter.act ?? 1;
+  const prevCharacter = activeIndex > 0 ? charactersData[activeIndex - 1] : null;
   const nextCharacter =
     activeIndex < charactersData.length - 1
       ? charactersData[activeIndex + 1]
       : null;
   const isNextActBoundary =
     nextCharacter !== null && (nextCharacter.act ?? 1) !== currentAct;
+  const isPrevActBoundary =
+    prevCharacter !== null && (prevCharacter.act ?? 1) !== currentAct;
+
+  useEffect(() => {
+    lastIndexByActRef.current[currentAct] = activeIndex;
+  }, [activeIndex, currentAct]);
 
   // صحنه فقط وقتی فعال است که هم اینترو رد شده باشد و هم پشت درهای بسته نباشد
   const stageRevealActive = revealStarted && !actRevealHold;
@@ -91,6 +114,28 @@ export default function App() {
       }, 780);
     },
     [activeIndex]
+  );
+
+  // سوییچ مستقیم بین پرده اول (سپاه شیطان‌کش) و پرده دوم (شیاطین) با درهای قلعه‌ی بی‌نهایت
+  const handleSwitchAct = useCallback(
+    (targetAct) => {
+      if (scrollLockRef.current || targetAct === currentAct) return;
+      if (targetAct === 2 && !hasAct2) return;
+
+      const remembered = lastIndexByActRef.current[targetAct];
+      const fallback = targetAct === 2 ? act2FirstIndex : act1FirstIndex;
+      const isValidRemembered =
+        typeof remembered === "number" &&
+        remembered >= 0 &&
+        remembered < charactersData.length &&
+        (charactersData[remembered].act ?? 1) === targetAct;
+
+      const targetIndex = isValidRemembered ? remembered : fallback;
+      if (targetIndex >= 0) {
+        navigateToIndex(targetIndex);
+      }
+    },
+    [currentAct, hasAct2, act1FirstIndex, act2FirstIndex, navigateToIndex]
   );
 
   // تعویض بی‌سروصدای کاراکتر درست وقتی درهای قلعه‌ی بی‌نهایت کاملاً بسته شده‌اند
@@ -446,17 +491,102 @@ export default function App() {
         onClearHotspot={() => setActiveHotspotId(null)}
       />
 
-      {/* هدر مینیمال بالا-چپ با نشانگر پرده */}
-      <header className="fixed top-5 lg:top-6 left-5 lg:left-10 z-30 flex items-center gap-3 text-[10px] lg:text-[11px] uppercase tracking-[0.24em] text-white/45 pointer-events-none">
-        <span
-          className="inline-block w-6 h-px transition-colors duration-700"
-          style={{ backgroundColor: currentCharacter.accentHex }}
-        />
-        <span>Kimetsu Archive</span>
-        <span className="hidden sm:inline text-white/25">·</span>
-        <span className="hidden sm:inline text-white/35">
-          {currentCharacter.actLabel}
-        </span>
+      {/* هدر مینیمال بالا + سوییچر مستقیم بین پرده اول (سپاه) و پرده دوم (شیاطین) */}
+      <header className="fixed top-4 lg:top-6 inset-x-4 lg:inset-x-auto lg:left-10 z-30 flex items-center justify-between lg:justify-start gap-3 lg:gap-5 pointer-events-none">
+        <div className="flex items-center gap-2.5 lg:gap-3 text-[10px] lg:text-[11px] uppercase tracking-[0.22em] lg:tracking-[0.24em] text-white/45">
+          <span
+            className="inline-block w-4 lg:w-6 h-px transition-colors duration-700"
+            style={{ backgroundColor: currentCharacter.accentHex }}
+          />
+          <span>Kimetsu Archive</span>
+          {!hasAct2 && (
+            <>
+              <span className="hidden sm:inline text-white/25">·</span>
+              <span className="hidden sm:inline text-white/35">
+                {currentCharacter.actLabel}
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* دکمه‌های سوییچ مستقیم پرده اول و پرده دوم (دسکتاپ و موبایل) */}
+        {revealStarted && hasAct2 && (
+          <div
+            role="tablist"
+            aria-label="Switch between Demon Slayer Corps and Demons"
+            onClick={(e) => e.stopPropagation()}
+            className="pointer-events-auto inline-flex items-center bg-[#090608]/80 backdrop-blur-md border border-white/12 p-0.5 shadow-[0_8px_24px_rgba(0,0,0,0.55)]"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentAct === 1}
+              onClick={() => handleSwitchAct(1)}
+              className={`relative flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 text-[9.5px] lg:text-[10px] uppercase tracking-[0.18em] lg:tracking-[0.2em] transition-all duration-300 cursor-pointer ${
+                currentAct === 1
+                  ? "bg-white/[0.09] text-white font-semibold"
+                  : "text-white/45 hover:text-white/85 hover:bg-white/[0.04]"
+              }`}
+            >
+              <span
+                className="font-jp text-[10px] lg:text-[11px] leading-none font-bold transition-colors duration-300"
+                style={{
+                  color:
+                    currentAct === 1
+                      ? currentCharacter.accentHex
+                      : "rgba(255,255,255,0.4)",
+                }}
+                aria-hidden="true"
+              >
+                滅
+              </span>
+              <span className="sm:hidden">I · Corps</span>
+              <span className="hidden sm:inline">Act I · Corps</span>
+              {currentAct === 1 && (
+                <span
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px]"
+                  style={{ backgroundColor: currentCharacter.accentHex }}
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+
+            <span className="w-px h-3.5 bg-white/12 shrink-0" aria-hidden="true" />
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentAct === 2}
+              onClick={() => handleSwitchAct(2)}
+              className={`relative flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 text-[9.5px] lg:text-[10px] uppercase tracking-[0.18em] lg:tracking-[0.2em] transition-all duration-300 cursor-pointer ${
+                currentAct === 2
+                  ? "bg-rose-950/35 text-white font-semibold"
+                  : "text-white/45 hover:text-rose-200 hover:bg-rose-500/[0.08]"
+              }`}
+            >
+              <span
+                className="font-jp text-[10px] lg:text-[11px] leading-none font-bold transition-colors duration-300"
+                style={{
+                  color: currentAct === 2 ? "#fb3858" : "rgba(251,56,88,0.58)",
+                }}
+                aria-hidden="true"
+              >
+                鬼
+              </span>
+              <span className="sm:hidden">II · Demons</span>
+              <span className="hidden sm:inline">Act II · Demons</span>
+              {currentAct === 2 && (
+                <span
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px]"
+                  style={{
+                    background: `linear-gradient(90deg, #fb3858, ${currentCharacter.accentHex})`,
+                  }}
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          </div>
+        )}
       </header>
 
       {/* ناوبری ایستگاهی محور Z (پایین-چپ دسکتاپ) */}
@@ -477,13 +607,14 @@ export default function App() {
                 <div key={char.id} className="flex items-center gap-2">
                   {showActDivider && (
                     <span
-                      className="w-px h-3 bg-rose-500/45 mx-1"
+                      className="w-px h-3 bg-rose-500/55 mx-1"
                       aria-hidden="true"
                     />
                   )}
                   <button
                     type="button"
                     onClick={() => navigateToIndex(idx)}
+                    title={`${char.indexLabel} · ${char.name}`}
                     aria-label={`View ${char.name}`}
                     className="group py-2 px-1 cursor-pointer focus:outline-none"
                   >
@@ -493,6 +624,8 @@ export default function App() {
                         width: isCurrent ? "28px" : "10px",
                         backgroundColor: isCurrent
                           ? char.accentHex
+                          : thisAct === 2
+                          ? "rgba(244,63,94,0.38)"
                           : "rgba(255,255,255,0.25)",
                       }}
                     />
@@ -528,7 +661,18 @@ export default function App() {
               className="flex items-center gap-2 text-[10px] uppercase tracking-[0.26em] text-white/40 hover:text-white/80 transition-colors cursor-pointer"
             >
               <span className="w-3 h-px bg-white/25" />
-              <span>Return ↑</span>
+              <span>
+                {isPrevActBoundary && prevCharacter
+                  ? `Return Act I · ${prevCharacter.name.split(" ")[0]}`
+                  : "Return"}
+              </span>
+              <span
+                style={{
+                  color: prevCharacter?.accentHex || "rgba(255,255,255,0.7)",
+                }}
+              >
+                ↑
+              </span>
             </button>
           )}
         </nav>

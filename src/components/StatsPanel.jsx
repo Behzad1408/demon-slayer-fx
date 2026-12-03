@@ -7,6 +7,10 @@ export default function StatsPanel({
 }) {
   const activeHotspot =
     character.hotspots?.find((h) => h.id === activeHotspotId) || null;
+  const isDemon = character.act === 2;
+  const isBloodArt =
+    isDemon ||
+    character.details?.breathing?.toLowerCase().includes("blood demon art");
 
   return (
     <aside
@@ -20,9 +24,13 @@ export default function StatsPanel({
         }`}
     >
       <div
-        className="relative overflow-hidden bg-[#0b0605]/95 lg:bg-[#0b0605]/90 border-t lg:border border-white/12 p-4 sm:p-5 lg:p-7 shadow-[0_24px_60px_rgba(0,0,0,0.85)] max-h-[50dvh] lg:max-h-none overflow-y-auto no-scrollbar"
+        className={`relative overflow-hidden border-t lg:border p-4 sm:p-5 lg:p-7 shadow-[0_24px_60px_rgba(0,0,0,0.85)] max-h-[50dvh] lg:max-h-none overflow-y-auto no-scrollbar ${
+          isDemon
+            ? "bg-[#060811]/95 lg:bg-[#060811]/90 border-white/15"
+            : "bg-[#0b0605]/95 lg:bg-[#0b0605]/90 border-white/12"
+        }`}
       >
-        {/* لایه بافت سنتی ایچیماتسو (هائوری تانجیرو) در پس‌زمینه کارت */}
+        {/* لایه بافت سنتی ایچیماتسو در پس‌زمینه کارت */}
         <div
           className="wagara-ichimatsu pointer-events-none absolute inset-0"
           aria-hidden="true"
@@ -159,8 +167,11 @@ export default function StatsPanel({
                   />
                   <span>{character.faction}</span>
                 </span>
-                <span className="font-mono text-[#ff8547] tracking-[0.2em]">
-                  FILE // {character.indexLabel}
+                <span
+                  className="font-mono tracking-[0.2em]"
+                  style={{ color: character.accentHex }}
+                >
+                  {isDemon ? "DEMON" : "FILE"} // {character.indexLabel}
                 </span>
               </div>
 
@@ -170,7 +181,10 @@ export default function StatsPanel({
                   <h1 className="font-display text-xl sm:text-2xl lg:text-[1.72rem] font-extrabold tracking-wide text-white leading-[1.12]">
                     {character.name}
                   </h1>
-                  <p className="text-[10px] lg:text-[11px] uppercase tracking-[0.22em] text-[#ff7a3d] mt-1.5 font-medium">
+                  <p
+                    className="text-[10px] lg:text-[11px] uppercase tracking-[0.22em] mt-1.5 font-medium"
+                    style={{ color: character.accentHex }}
+                  >
                     {character.title}
                   </p>
                 </div>
@@ -183,9 +197,13 @@ export default function StatsPanel({
                   <span
                     className="w-6 h-6 lg:w-7 lg:h-7 border flex items-center justify-center font-jp text-[11px] lg:text-xs font-extrabold select-none rotate-[-5deg]"
                     style={{
-                      borderColor: "rgba(200, 40, 30, 0.75)",
-                      color: "#e03a2f",
-                      backgroundColor: "rgba(200, 40, 30, 0.1)",
+                      borderColor: isDemon
+                        ? "rgba(225, 29, 72, 0.85)"
+                        : "rgba(200, 40, 30, 0.75)",
+                      color: isDemon ? "#fb3858" : "#e03a2f",
+                      backgroundColor: isDemon
+                        ? "rgba(190, 18, 60, 0.16)"
+                        : "rgba(200, 40, 30, 0.1)",
                     }}
                     aria-hidden="true"
                   >
@@ -208,7 +226,7 @@ export default function StatsPanel({
                 />
               </div>
 
-              {/* نوارهای قدرت به سبک تیغه داغ نیچیرین با خط‌کش تقسیم‌بندی‌شده */}
+              {/* نوارهای قدرت با گرادیانت هماهنگ با پرده اول (سپاه) و پرده دوم (شیاطین) */}
               <div className="space-y-2.5 lg:space-y-3 mb-4 lg:mb-5">
                 {character.stats.map((stat, idx) => (
                   <div
@@ -223,7 +241,9 @@ export default function StatsPanel({
                       <div
                         className="h-full origin-left transition-transform duration-700 ease-out"
                         style={{
-                          background: `linear-gradient(90deg, #8c1d13 0%, ${character.accentHex} 76%, #ffd27d 100%)`,
+                          background: isDemon
+                            ? `linear-gradient(90deg, #1a0b24 0%, ${character.accentHex} 76%, #e6fcff 100%)`
+                            : `linear-gradient(90deg, #8c1d13 0%, ${character.accentHex} 76%, #ffd27d 100%)`,
                           transform: visible
                             ? `scaleX(${stat.value / 100})`
                             : "scaleX(0)",
@@ -248,7 +268,7 @@ export default function StatsPanel({
               <div className="space-y-2 lg:space-y-2.5 text-[11px] lg:text-xs border-t border-white/10 pt-3.5 lg:pt-4 mb-3.5 lg:mb-4">
                 <div className="flex justify-between items-baseline gap-4">
                   <span className="text-[10px] text-white/40 uppercase tracking-[0.18em] shrink-0">
-                    Breathing
+                    {isBloodArt ? "Blood Art" : "Breathing"}
                   </span>
                   <span className="text-white/90 text-right font-medium">
                     {character.details.breathing}
@@ -273,7 +293,8 @@ export default function StatsPanel({
               </div>
 
               {/* نقل‌قول سینمایی با پس‌زمینه خیلی محو */}
-              <blockquote className="hidden lg:block text-[11px] italic text-white/55 border-l-2 pl-3 py-1 bg-white/[0.02] leading-relaxed mb-5"
+              <blockquote
+                className="hidden lg:block text-[11px] italic text-white/55 border-l-2 pl-3 py-1 bg-white/[0.02] leading-relaxed mb-5"
                 style={{ borderLeftColor: `${character.accentHex}88` }}
               >
                 “{character.quote}”
@@ -312,7 +333,7 @@ export default function StatsPanel({
                             color: selected ? "#0b0605" : character.accentHex,
                             backgroundColor: selected
                               ? character.accentHex
-                              : "rgba(255, 90, 31, 0.08)",
+                              : `${character.accentHex}18`,
                           }}
                         >
                           {item.kanji}
